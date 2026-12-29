@@ -8,6 +8,7 @@ urlpatterns = [
     path("guide/tools/", views.guide_tools, name="guide_tools"),
     path("guide/prompts/", views.guide_prompts, name="guide_prompts"),
     path("guide/topics/", views.guide_topics, name="guide_topics"),
+    path("guide/<slug:slug>/", views.guide_stored_link, name="guide_stored_link"),
     path("review/", views.review, name="review"),
     path("how-it-works/", views.how_it_works, name="how_it_works"),
     path("roadmap/", views.roadmap, name="roadmap"),

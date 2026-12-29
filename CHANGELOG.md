@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.3.1 (2026-12-29)
+
+### Bezpečnost
+- Kontrola závislostí: text z OSV.dev nebo ze vloženého souboru se už nedostane do JavaScriptu tlačítka „Kopírovat pro AI“. Upravený popis mohl po kliknutí spustit cizí kód; apostrof v popisu tlačítko rozbil
+
+### Opravy
+- Odkazy na návody u nálezů hlubokého skenu vedly na neexistující stránky; fungují i u dříve uložených skenů
+- Web se nespustí, když selže migrace databáze nebo sběr statických souborů
+- Odkazy na GitHub vedou na aktuální repozitář
+
+### Rozhraní
+- Odstraněno oznámení o změně výpočtu skóre z června 2026
+
 ## v1.3.0 (2026-12-29)
 
 ### Hluboký sken

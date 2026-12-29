@@ -6,6 +6,8 @@ severity scale.
 """
 from dataclasses import dataclass
 
+from scanner.modules.base import guide_url
+
 
 @dataclass(frozen=True)
 class AuditMap:
@@ -25,11 +27,6 @@ class AuditMap:
     max_severity: str | None = None
 
 
-def _guide(slug: str) -> str:
-    """Mirror of scanner.modules.base.guide_url to avoid circular import."""
-    return f"/guide/{slug}/"
-
-
 LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
     # ---- SEO (supersedes existing seo.py findings) ----
     "document-title": AuditMap(
@@ -37,7 +34,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Chybí element <title>",
         description="Lighthouse nenašel <title>. Titulek se zobrazuje ve výsledcích vyhledávání a v záložkách prohlížeče.",
         category="seo",
-        fix_url=_guide("seo-zaklady"),
+        fix_url=guide_url("seo-zaklady"),
         doc_url="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/title",
         supersedes_id="missing-title",
     ),
@@ -46,7 +43,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Chybí meta description",
         description="Lighthouse nenašel meta description. Bez něj si Google vybírá popisek z obsahu stránky.",
         category="seo",
-        fix_url=_guide("seo-zaklady"),
+        fix_url=guide_url("seo-zaklady"),
         supersedes_id="missing-meta-description",
     ),
     "canonical": AuditMap(
@@ -54,7 +51,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Chybí canonical URL",
         description="Lighthouse nenašel platnou canonical URL. Bez ní vyhledávače mohou indexovat duplicitní verze.",
         category="seo",
-        fix_url=_guide("seo-zaklady"),
+        fix_url=guide_url("seo-zaklady"),
         supersedes_id="missing-canonical",
     ),
     "robots-txt": AuditMap(
@@ -62,14 +59,14 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="robots.txt je neplatný",
         description="Lighthouse našel chyby v robots.txt. Vyhledávače je nemusí správně interpretovat.",
         category="seo",
-        fix_url=_guide("seo-zaklady"),
+        fix_url=guide_url("seo-zaklady"),
     ),
     "hreflang": AuditMap(
         finding_id="lh-hreflang",
         title="Chybné hreflang atributy",
         description="Lighthouse našel chybné hreflang odkazy pro různé jazykové verze.",
         category="seo",
-        fix_url=_guide("seo-zaklady"),
+        fix_url=guide_url("seo-zaklady"),
     ),
 
     # ---- Accessibility (supersedes existing accessibility.py findings) ----
@@ -78,7 +75,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Chybí atribut lang na <html>",
         description="Lighthouse: <html> nemá atribut lang. Hlasové čtečky potřebují znát jazyk pro správnou výslovnost.",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
         supersedes_id="missing-html-lang",
     ),
     "html-lang-valid": AuditMap(
@@ -86,7 +83,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Neplatný BCP47 jazykový kód",
         description="Lighthouse: hodnota atributu lang není validní BCP47 (např. 'cz' místo 'cs').",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
         max_severity="warning",
     ),
     "image-alt": AuditMap(
@@ -94,7 +91,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Obrázky bez alt atributu",
         description="Lighthouse našel obrázky bez alt atributu. Nedostupné pro hlasové čtečky a zhoršují SEO.",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
         supersedes_id="missing-img-alt",
     ),
     "label": AuditMap(
@@ -102,7 +99,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Formulářové prvky bez label",
         description="Lighthouse našel input/select/textarea bez přiřazeného <label>, aria-label ani aria-labelledby.",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
         supersedes_id="missing-form-labels",
     ),
     "link-name": AuditMap(
@@ -110,7 +107,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Odkazy bez popisného textu",
         description="Lighthouse našel <a> bez textu, aria-label ani title. Hlasové čtečky je nedokážou popsat.",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
         supersedes_id="empty-interactive",
     ),
     "button-name": AuditMap(
@@ -118,14 +115,14 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Tlačítka bez popisného textu",
         description="Lighthouse našel <button> bez textu, aria-label ani title.",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
     ),
     "heading-order": AuditMap(
         finding_id="lh-heading-order",
         title="Přeskočené úrovně nadpisů",
         description="Lighthouse našel nadpisy, které přeskakují úroveň (např. h1 → h3).",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
         supersedes_id="heading-hierarchy",
         max_severity="warning",
     ),
@@ -134,7 +131,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Nedostatečný kontrast textu",
         description="Lighthouse našel prvky s nedostatečným kontrastem textu vůči pozadí (WCAG 1.4.3 AA: 4.5:1 pro běžný text).",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
         doc_url="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Color/Color_contrast",
     ),
     "aria-required-attr": AuditMap(
@@ -142,14 +139,14 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Chybí povinné ARIA atributy",
         description="Lighthouse: prvky s ARIA rolemi nemají požadované atributy (např. role=checkbox bez aria-checked).",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
     ),
     "aria-valid-attr-value": AuditMap(
         finding_id="lh-aria-valid-attr-value",
         title="Neplatné hodnoty ARIA atributů",
         description="Lighthouse: ARIA atributy mají neplatné hodnoty (např. aria-checked=\"yes\" místo \"true\").",
         category="accessibility",
-        fix_url=_guide("pravni-dokumenty"),
+        fix_url=guide_url("pravni-dokumenty"),
         max_severity="warning",
     ),
 
@@ -159,7 +156,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Largest Contentful Paint je pomalý",
         description="LCP měří, jak rychle se zobrazí největší prvek ve viewportu. Cíl ≤ 2.5 s.",
         category="performance",
-        fix_url=_guide("vykon-webu"),
+        fix_url=guide_url("rychlost-a-indexace"),
         doc_url="https://web.dev/lcp/",
     ),
     "cumulative-layout-shift": AuditMap(
@@ -167,7 +164,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Vysoký Cumulative Layout Shift",
         description="CLS měří, jak moc se prvky během načítání posunují. Cíl ≤ 0.1.",
         category="performance",
-        fix_url=_guide("vykon-webu"),
+        fix_url=guide_url("rychlost-a-indexace"),
         doc_url="https://web.dev/cls/",
     ),
     "total-blocking-time": AuditMap(
@@ -175,7 +172,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Vysoký Total Blocking Time",
         description="TBT měří, jak dlouho je hlavní vlákno zablokované JS. Cíl ≤ 200 ms.",
         category="performance",
-        fix_url=_guide("vykon-webu"),
+        fix_url=guide_url("rychlost-a-indexace"),
         doc_url="https://web.dev/tbt/",
     ),
     "speed-index": AuditMap(
@@ -183,7 +180,7 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Pomalý Speed Index",
         description="Speed Index měří, jak rychle se obsah vykresluje vizuálně. Cíl ≤ 3.4 s.",
         category="performance",
-        fix_url=_guide("vykon-webu"),
+        fix_url=guide_url("rychlost-a-indexace"),
         doc_url="https://web.dev/speed-index/",
     ),
     "uses-text-compression": AuditMap(
@@ -191,14 +188,14 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Chybí komprese textových odpovědí",
         description="Lighthouse: server neposílá textové odpovědi s gzip/brotli kompresí. Zbytečně velký přenos.",
         category="performance",
-        fix_url=_guide("vykon-webu"),
+        fix_url=guide_url("rychlost-a-indexace"),
     ),
     "modern-image-formats": AuditMap(
         finding_id="lh-modern-image-formats",
         title="Obrázky nejsou ve WebP/AVIF",
         description="Lighthouse navrhuje modernější formáty obrázků (WebP, AVIF) — typicky 25–50% menší velikost.",
         category="performance",
-        fix_url=_guide("vykon-webu"),
+        fix_url=guide_url("rychlost-a-indexace"),
     ),
 
     # ---- Best Practices (mostly no overlap) ----
@@ -207,14 +204,14 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Stránka není na HTTPS",
         description="Lighthouse: stránka se načítá přes HTTP nebo má mixed content.",
         category="best-practices",
-        fix_url=_guide("https-a-ssl"),
+        fix_url=guide_url("ssl-https"),
     ),
     "no-vulnerable-libraries": AuditMap(
         finding_id="lh-vulnerable-libraries",
         title="Použity JS knihovny se známými zranitelnostmi",
         description="Lighthouse: stránka načítá JS knihovny se známými CVE.",
         category="best-practices",
-        fix_url=_guide("zastarale-knihovny"),
+        fix_url=guide_url("zavislosti-cve"),
         doc_url="https://snyk.io/advisor/",
     ),
     "csp-xss": AuditMap(
@@ -222,20 +219,20 @@ LIGHTHOUSE_AUDIT_MAP: dict[str, AuditMap] = {
         title="Slabá Content Security Policy",
         description="Lighthouse: CSP neposkytuje účinnou ochranu proti XSS.",
         category="best-practices",
-        fix_url=_guide("csp-headers"),
+        fix_url=guide_url("http-security-headers"),
     ),
     "errors-in-console": AuditMap(
         finding_id="lh-console-errors",
         title="Chyby v konzoli prohlížeče",
         description="Lighthouse: stránka generuje JS chyby v konzoli.",
         category="best-practices",
-        fix_url=_guide("html-validace"),
+        fix_url=guide_url("html-bezpecnost"),
     ),
     "geolocation-on-start": AuditMap(
         finding_id="lh-geolocation-on-start",
         title="Geolokace se vyžaduje při načtení",
         description="Lighthouse: stránka žádá o polohu hned při načtení — neetické.",
         category="best-practices",
-        fix_url=_guide("html-validace"),
+        fix_url=guide_url("html-bezpecnost"),
     ),
 }

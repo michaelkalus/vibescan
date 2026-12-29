@@ -1,11 +1,12 @@
 import json
 
-from django.http import HttpResponse
-from django.shortcuts import render
+from django.http import Http404, HttpResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 from django_ratelimit.decorators import ratelimit
-from pages.constants import GUIDE_ANCHOR_PAGE
+from pages.constants import GUIDE_ANCHOR_PAGE, STORED_GUIDE_SLUGS
 from pages.forms import NewsletterForm
 from pages.models import Subscriber
 
@@ -959,6 +960,15 @@ def guide_topics(request):
     return render(request, "pages/guide_topics.html", {
         "narrative_sections": NARRATIVE_SECTIONS,
     })
+
+
+def guide_stored_link(request, slug):
+    """Redirect guide links stored in v1.3.0 deep scan findings to the real section."""
+    anchor = STORED_GUIDE_SLUGS.get(slug)
+    if anchor is None:
+        raise Http404
+    page = GUIDE_ANCHOR_PAGE[anchor]
+    return redirect(f"{reverse(f'pages:guide_{page}')}#{anchor}", permanent=True)
 
 
 SCAN_CHECKS = [
