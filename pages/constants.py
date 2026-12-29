@@ -35,3 +35,15 @@ GUIDE_ANCHOR_PAGE = {
     "section-nis2": "topics",
     "section-retence": "topics",
 }
+
+# Lighthouse findings saved by v1.3.0 link to /guide/<slug>/, which never existed.
+# Slug -> real anchor, used by pages.views.guide_stored_link().
+STORED_GUIDE_SLUGS = {
+    "seo-zaklady": "seo-zaklady",
+    "pravni-dokumenty": "pravni-dokumenty",
+    "vykon-webu": "rychlost-a-indexace",
+    "https-a-ssl": "ssl-https",
+    "csp-headers": "http-security-headers",
+    "html-validace": "html-bezpecnost",
+    "zastarale-knihovny": "zavislosti-cve",
+}
