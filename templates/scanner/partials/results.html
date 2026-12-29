@@ -1,11 +1,24 @@
 {% load scan_tags %}
 <div id="scan-content">
 
-  {% with category=scan.vibe_score|score_category active=scan.findings|active_findings dismissed=scan.findings|dismissed_findings %}
+  {% combined_active_findings scan as active %}
+  {% combined_dismissed_findings scan as dismissed %}
+  {% with category=scan.vibe_score|score_category %}
+
+  {% if scan.scan_warning %}
+  <div class="flex items-start gap-2 bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 mb-6 text-sm text-amber-800">
+    <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+    <div class="flex-1">
+      <div class="font-semibold mb-0.5">Možná chybová stránka</div>
+      <div class="text-xs leading-relaxed">{{ scan.scan_warning }}</div>
+    </div>
+  </div>
+  {% endif %}
+
   {% if scan.ephemeral %}
-  <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 mb-6 text-xs text-amber-700">
-    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-    <span class="font-medium">Jednorázový sken — po opuštění stránky nebudou výsledky dostupné.</span>
+  <div class="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 mb-6 text-xs text-amber-700">
+    <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <span class="font-medium leading-relaxed">Jednorázový sken — po opuštění stránky nebudou výsledky dostupné. Není dostupný export do PDF, export pro AI ani označování nálezů jako nerelevantních. Pro tyto funkce spusťte sken bez zaškrtnutí jednorázového režimu.</span>
   </div>
   <div class="flex items-center gap-3 mb-6 text-sm">
     <span class="text-slate-400 text-xs">{{ scan.completed_at|date:"j. n. Y H:i" }}</span>
@@ -31,49 +44,122 @@
       PDF report
     </a>
     <span class="text-slate-300">·</span>
-    <a href="{% url 'scanner:export_txt' scan.id %}" class="text-slate-500 hover:text-slate-900 font-medium transition-colors inline-flex flex-col items-start" title="Celý report pro AI opravu">
-      <span class="inline-flex items-center gap-1">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"/></svg>
-        Export pro AI
-      </span>
-      <span class="text-[10px] text-slate-400 font-normal">Celý report pro AI opravu</span>
+    <a href="{% url 'scanner:export_txt' scan.id %}" class="text-slate-500 hover:text-slate-900 font-medium transition-colors inline-flex items-center gap-1" title="Celý report pro AI opravu">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"/></svg>
+      Export pro AI
     </a>
   </div>
   {% endif %}
 
-  <!-- Score + summary cards -->
-  <div class="flex flex-col sm:flex-row items-stretch gap-4 mb-6">
-    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col items-center justify-center sm:min-w-[140px]">
-      <div class="leading-none mb-1"><span class="text-6xl font-extrabold text-{{ category.color }}-500">{{ scan.vibe_score }}</span><span class="text-xl font-semibold text-slate-300">/100</span></div>
-      <div class="text-xs text-slate-500 font-medium">Vibe Score</div>
-      <div class="mt-3 bg-{{ category.color }}-100 text-{{ category.color }}-700 text-xs font-semibold px-2.5 py-1 rounded-full">{{ category.label }}</div>
+  <!-- Score hero — Vibe Score + 3 tier karty v jednom řádku (pro nové scany) -->
+  {% has_breakdown scan as breakdown_ok %}
+  {% with counts=active|finding_counts %}
+  {% if breakdown_ok %}
+    <div class="flex flex-col sm:flex-row items-stretch gap-4 mb-4">
+      {# Hlavní Vibe Score — vizuálně dominantní #}
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col items-center justify-center sm:w-[280px] sm:flex-shrink-0">
+        <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-widest mb-2">Vibe Score</div>
+        <div class="leading-none mb-2"><span class="text-7xl font-extrabold text-{{ category.color }}-500">{{ scan.vibe_score }}</span><span class="text-2xl font-semibold text-slate-300">/100</span></div>
+        <div class="bg-{{ category.color }}-100 text-{{ category.color }}-700 text-sm font-semibold px-3 py-1 rounded-full">{{ category.label }}</div>
+        <div class="text-[10px] text-slate-400 mt-3 text-center">Vážený průměr 3 priorit</div>
+      </div>
+
+      {# 3 kompaktní tier karty ve sloupci napravo #}
+      <div class="flex-1 flex flex-col gap-2 min-w-0">
+        {% include "scanner/partials/score_breakdown.html" %}
+      </div>
     </div>
 
-    {% with counts=active|finding_counts %}
-    <div class="flex-1 grid grid-cols-2 gap-4">
-      <div class="bg-white border border-red-200 rounded-2xl p-5 shadow-sm">
-        <div class="text-3xl font-extrabold text-red-500 mb-1">{{ counts.critical }}</div>
-        <div class="text-sm font-semibold text-slate-700">Kritické</div>
-        <div class="text-xs text-slate-400 mt-1">Vyžaduje okamžitou akci</div>
+    {# Severity chip strip pod hero — s tooltipem na hover #}
+    <div class="flex flex-wrap items-center justify-center gap-2 mb-6 text-xs">
+      <div class="relative group cursor-help">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-red-200 rounded-full shadow-sm">
+          <div class="w-2 h-2 rounded-full bg-red-500"></div>
+          <span class="font-bold text-red-600">{{ counts.critical }}</span>
+          <span class="text-slate-600">kritických</span>
+        </div>
+        <div style="width: 260px;" class="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity absolute left-1/2 -translate-x-1/2 top-full mt-2 z-20 bg-slate-900 text-white text-[11px] rounded-lg px-3 py-2 shadow-lg pointer-events-none">
+          <div class="font-bold mb-0.5">Kritické problémy</div>
+          <div class="text-slate-300 leading-snug">Vážné bezpečnostní chyby. Vyžaduje okamžitou akci. <span class="text-white font-semibold">−12 bodů</span> za nález.</div>
+          <div class="text-slate-400 leading-snug mt-1 text-[10px]">Součet stejné kategorie limitován capem (3–15 b dle modulu) — 2× kritické v headers nedají −24, ale max −15.</div>
+          <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-slate-900 rotate-45"></div>
+        </div>
       </div>
-      <div class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm">
-        <div class="text-3xl font-extrabold text-amber-500 mb-1">{{ counts.warning }}</div>
-        <div class="text-sm font-semibold text-slate-700">Varování</div>
-        <div class="text-xs text-slate-400 mt-1">Doporučeno opravit</div>
+
+      <div class="relative group cursor-help">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-amber-200 rounded-full shadow-sm">
+          <div class="w-2 h-2 rounded-full bg-amber-500"></div>
+          <span class="font-bold text-amber-600">{{ counts.warning }}</span>
+          <span class="text-slate-600">varování</span>
+        </div>
+        <div style="width: 260px;" class="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity absolute left-1/2 -translate-x-1/2 top-full mt-2 z-20 bg-slate-900 text-white text-[11px] rounded-lg px-3 py-2 shadow-lg pointer-events-none">
+          <div class="font-bold mb-0.5">Varování</div>
+          <div class="text-slate-300 leading-snug">Středně závažné. Doporučeno opravit. <span class="text-white font-semibold">−5 bodů</span> za nález.</div>
+          <div class="text-slate-400 leading-snug mt-1 text-[10px]">Součet stejné kategorie limitován capem (3–15 b dle modulu).</div>
+          <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-slate-900 rotate-45"></div>
+        </div>
       </div>
-      <div class="bg-white border border-blue-200 rounded-2xl p-5 shadow-sm">
-        <div class="text-3xl font-extrabold text-blue-400 mb-1">{{ counts.info }}</div>
-        <div class="text-sm font-semibold text-slate-700">Upozornění</div>
-        <div class="text-xs text-slate-400 mt-1">Ke zvážení</div>
+
+      <div class="relative group cursor-help">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-blue-200 rounded-full shadow-sm">
+          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+          <span class="font-bold text-blue-600">{{ counts.info }}</span>
+          <span class="text-slate-600">upozornění</span>
+        </div>
+        <div style="width: 260px;" class="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity absolute left-1/2 -translate-x-1/2 top-full mt-2 z-20 bg-slate-900 text-white text-[11px] rounded-lg px-3 py-2 shadow-lg pointer-events-none">
+          <div class="font-bold mb-0.5">Upozornění</div>
+          <div class="text-slate-300 leading-snug">Drobné nedostatky ke zvážení. <span class="text-white font-semibold">−1 bod</span> za nález.</div>
+          <div class="text-slate-400 leading-snug mt-1 text-[10px]">Součet stejné kategorie limitován capem (3–15 b dle modulu).</div>
+          <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-slate-900 rotate-45"></div>
+        </div>
       </div>
-      <div class="bg-white border border-green-200 rounded-2xl p-5 shadow-sm">
-        <div class="text-3xl font-extrabold text-green-500 mb-1">{{ counts.ok }}</div>
-        <div class="text-sm font-semibold text-slate-700">V pořádku</div>
-        <div class="text-xs text-slate-400 mt-1">Správně nakonfigurováno</div>
+
+      <div class="relative group cursor-help">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-green-200 rounded-full shadow-sm">
+          <div class="w-2 h-2 rounded-full bg-green-500"></div>
+          <span class="font-bold text-green-600">{{ counts.ok }}</span>
+          <span class="text-slate-600">v pořádku</span>
+        </div>
+        <div style="width: 260px;" class="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity absolute left-1/2 -translate-x-1/2 top-full mt-2 z-20 bg-slate-900 text-white text-[11px] rounded-lg px-3 py-2 shadow-lg pointer-events-none">
+          <div class="font-bold mb-0.5">V&nbsp;pořádku</div>
+          <div class="text-slate-300 leading-snug">Správně nakonfigurováno. Bez vlivu na skóre.</div>
+          <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-slate-900 rotate-45"></div>
+        </div>
       </div>
     </div>
-    {% endwith %}
-  </div>
+  {% else %}
+    {# Fallback pro staré scany — původní layout (Vibe Score + 2×2 grid severity) #}
+    <div class="flex flex-col sm:flex-row items-stretch gap-4 mb-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col items-center justify-center sm:min-w-[140px]">
+        <div class="leading-none mb-1"><span class="text-6xl font-extrabold text-{{ category.color }}-500">{{ scan.vibe_score }}</span><span class="text-xl font-semibold text-slate-300">/100</span></div>
+        <div class="text-xs text-slate-500 font-medium">Vibe Score</div>
+        <div class="mt-3 bg-{{ category.color }}-100 text-{{ category.color }}-700 text-xs font-semibold px-2.5 py-1 rounded-full">{{ category.label }}</div>
+      </div>
+      <div class="flex-1 grid grid-cols-2 gap-4">
+        <div class="bg-white border border-red-200 rounded-2xl p-5 shadow-sm">
+          <div class="text-3xl font-extrabold text-red-500 mb-1">{{ counts.critical }}</div>
+          <div class="text-sm font-semibold text-slate-700">Kritické</div>
+          <div class="text-xs text-slate-400 mt-1">Vyžaduje okamžitou akci</div>
+        </div>
+        <div class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm">
+          <div class="text-3xl font-extrabold text-amber-500 mb-1">{{ counts.warning }}</div>
+          <div class="text-sm font-semibold text-slate-700">Varování</div>
+          <div class="text-xs text-slate-400 mt-1">Doporučeno opravit</div>
+        </div>
+        <div class="bg-white border border-blue-200 rounded-2xl p-5 shadow-sm">
+          <div class="text-3xl font-extrabold text-blue-400 mb-1">{{ counts.info }}</div>
+          <div class="text-sm font-semibold text-slate-700">Upozornění</div>
+          <div class="text-xs text-slate-400 mt-1">Ke zvážení</div>
+        </div>
+        <div class="bg-white border border-green-200 rounded-2xl p-5 shadow-sm">
+          <div class="text-3xl font-extrabold text-green-500 mb-1">{{ counts.ok }}</div>
+          <div class="text-sm font-semibold text-slate-700">V pořádku</div>
+          <div class="text-xs text-slate-400 mt-1">Správně nakonfigurováno</div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  {% endwith %}
 
   <!-- Disclaimer -->
   <div class="flex gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 mb-4 text-xs text-slate-500 leading-relaxed">
@@ -82,23 +168,87 @@
       Projděte si <a href="{% url 'pages:guide' %}" class="text-slate-700 font-semibold hover:text-slate-900 underline underline-offset-2">ruční kontrolu v průvodci</a> a podívejte se, <a href="{% url 'pages:how_it_works' %}" class="text-slate-700 font-semibold hover:text-slate-900 underline underline-offset-2">co testujeme a co ne</a>.</p>
   </div>
 
+  {# ── Deep scan section: status badge + Lighthouse categories ── #}
+  {% include "scanner/partials/deep_scan_section.html" %}
+
   {% if scan.vibe_score < 100 %}
   {% if not scan.ephemeral %}
-  <div class="flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-xl px-4 py-2.5 mb-4 text-xs text-blue-600">
+  <div class="sticky z-40 flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-xl px-4 py-2.5 mb-4 text-xs text-blue-600 shadow-sm"
+       :style="'top: ' + tipOffsetPx + 'px'"
+       x-data="{
+         copied: false,
+         tipOffsetPx: 56,
+         updateTipOffset() {
+           const el = document.querySelector('#deep-scan-section');
+           const sticky = el && el.classList.contains('sticky');
+           this.tipOffsetPx = sticky ? (56 + el.offsetHeight) : 56;
+         },
+         copy() { const el = document.getElementById('export-preview-content'); if (!el) return; navigator.clipboard.writeText(el.textContent).then(() => { this.copied = true; setTimeout(() => this.copied = false, 2000); }); }
+       }"
+       x-init="updateTipOffset(); $nextTick(() => updateTipOffset())"
+       @htmx:after-settle.window="updateTipOffset()"
+       @resize.window.debounce.150ms="updateTipOffset()">
     <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"/></svg>
-    <span>Tip: Všechny nálezy můžeš exportovat naráz pro AI — bez kopírování krok za krokem.</span>
-    <a href="{% url 'scanner:export_txt' scan.id %}" class="font-semibold hover:text-blue-800 transition-colors whitespace-nowrap ml-auto">Exportovat pro AI →</a>
+    <span>Tip: Všechny nálezy můžeš zkopírovat naráz pro AI — nemusíš je opravovat krok za krokem.</span>
+    <button type="button" @click="copy()"
+            class="font-semibold transition-colors whitespace-nowrap ml-auto cursor-pointer inline-flex items-center gap-1"
+            :class="copied ? 'text-green-600' : 'hover:text-blue-800'">
+      <span x-show="!copied">Kopírovat pro AI →</span>
+      <span x-show="copied" x-cloak class="inline-flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+        Zkopírováno!
+      </span>
+    </button>
   </div>
-  {% else %}
-  <div class="flex items-center gap-2 bg-amber-50 border border-amber-100 rounded-xl px-4 py-2.5 mb-4 text-xs text-amber-600">
-    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"/></svg>
-    <span>Pro export výsledků a opravu přes AI spusťte sken bez zaškrtnutí jednorázového režimu.</span>
+
+  <div class="bg-slate-50 border border-slate-200 rounded-xl mb-4 overflow-hidden" x-data="{ expanded: false }">
+    <div class="px-4 pt-3 pb-2 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-200">
+      <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
+      <span class="font-medium">Náhled exportu pro AI</span>
+      <span class="text-slate-400">— vlož celý tento text do Claude / ChatGPT / Cursor</span>
+    </div>
+    <div class="px-4 pt-3">
+      {% include "scanner/partials/export_warning.html" %}
+    </div>
+    <div class="relative" style="max-height: 10rem; overflow: hidden" :style="expanded ? 'max-height: 24rem; overflow-y: auto' : 'max-height: 10rem; overflow: hidden'">
+      <pre id="export-preview-content" class="text-xs text-slate-700 font-mono whitespace-pre-wrap px-4 py-3 leading-relaxed">{% export_txt_preview scan %}</pre>
+      <div x-show="!expanded" class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-50 via-slate-50/90 to-transparent pointer-events-none"></div>
+    </div>
+    <button type="button" @click="expanded = !expanded" class="w-full px-4 py-2 text-xs font-semibold text-blue-600 hover:bg-blue-50 border-t border-slate-200 transition-colors cursor-pointer">
+      <span x-show="!expanded">Rozbalit celý export ↓</span>
+      <span x-show="expanded" x-cloak>Sbalit ↑</span>
+    </button>
   </div>
   {% endif %}
   {% endif %}
 
-  {% with critical=active|by_severity:"critical" warnings=active|by_severity:"warning" infos=active|by_severity:"info" ok=active|by_severity:"ok" %}
   <div class="space-y-4">
+
+    {# Findings rozdělené do 3 tier-sekcí. Fallback: pokud breakdown_computed=False, ukáže se monolitický seznam jako dřív. #}
+    {% has_breakdown scan as breakdown_ok %}
+    {% accessibility_tier_for_scan scan as acc_tier %}
+    {% if breakdown_ok %}
+
+      {% with by_tier=active|findings_by_tier:acc_tier %}
+
+      {# Renderuj v pevném pořadí Bezpečnost → Právní → SEO #}
+      {% with tier_findings=by_tier.security %}
+        {% include "scanner/partials/tier_section.html" with tier_key="security" tier_findings=tier_findings critical=tier_findings|by_severity:"critical" warnings=tier_findings|by_severity:"warning" info=tier_findings|by_severity:"info" ok=tier_findings|by_severity:"ok" %}
+      {% endwith %}
+
+      {% with tier_findings=by_tier.legal %}
+        {% include "scanner/partials/tier_section.html" with tier_key="legal" tier_findings=tier_findings critical=tier_findings|by_severity:"critical" warnings=tier_findings|by_severity:"warning" info=tier_findings|by_severity:"info" ok=tier_findings|by_severity:"ok" %}
+      {% endwith %}
+
+      {% with tier_findings=by_tier.seo %}
+        {% include "scanner/partials/tier_section.html" with tier_key="seo" tier_findings=tier_findings critical=tier_findings|by_severity:"critical" warnings=tier_findings|by_severity:"warning" info=tier_findings|by_severity:"info" ok=tier_findings|by_severity:"ok" %}
+      {% endwith %}
+
+      {% endwith %}
+
+    {% else %}
+    {# Staré scany bez breakdown — zachovej původní layout #}
+    {% with critical=active|by_severity:"critical" warnings=active|by_severity:"warning" infos=active|by_severity:"info" ok=active|by_severity:"ok" %}
 
     <!-- V pořádku -->
     {% if ok %}
@@ -127,7 +277,8 @@
       <div class="flex items-center gap-2 px-5 py-3.5 border-b border-slate-100 bg-red-50/50 rounded-t-2xl">
         <div class="w-2 h-2 rounded-full bg-red-500"></div>
         <span class="text-sm font-bold text-red-600">Kritické problémy</span>
-          <span class="text-xs font-mono text-red-400 ml-auto">−{{ critical|total_penalty }}</span>
+          <span class="text-xs font-mono text-red-400 ml-auto"
+                title="Suma syrových penalt podle severity. Skutečná penalizace skóre je limitována per kategorii — viz vibe_score.">−{{ critical|total_penalty }}</span>
       </div>
       <div class="divide-y divide-slate-100">
         {% for f in critical %}
@@ -138,6 +289,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-0.5">
               <span class="font-semibold text-sm text-slate-900">{{ f.title }}</span>
+              {% if f.id|slice:":3" == "lh-" %}<span class="text-[10px] uppercase tracking-wide bg-slate-100 text-slate-500 font-medium px-1.5 py-0.5 rounded">Lighthouse</span>{% endif %}
               <span class="text-xs font-mono text-red-500">−{{ f|penalty }}</span>
             </div>
             <div class="text-xs text-slate-500 leading-relaxed">{{ f.description }}</div>
@@ -173,7 +325,8 @@
       <div class="flex items-center gap-2 px-5 py-3.5 border-b border-slate-100 bg-amber-50/50 rounded-t-2xl">
         <div class="w-2 h-2 rounded-full bg-amber-400"></div>
         <span class="text-sm font-bold text-amber-600">Varování</span>
-          <span class="text-xs font-mono text-amber-400 ml-auto">−{{ warnings|total_penalty }}</span>
+          <span class="text-xs font-mono text-amber-400 ml-auto"
+                title="Suma syrových penalt podle severity. Skutečná penalizace skóre je limitována per kategorii — viz vibe_score.">−{{ warnings|total_penalty }}</span>
       </div>
       <div class="divide-y divide-slate-100">
         {% for f in warnings %}
@@ -184,6 +337,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-0.5">
               <span class="font-semibold text-sm text-slate-900">{{ f.title }}</span>
+              {% if f.id|slice:":3" == "lh-" %}<span class="text-[10px] uppercase tracking-wide bg-slate-100 text-slate-500 font-medium px-1.5 py-0.5 rounded">Lighthouse</span>{% endif %}
               <span class="text-xs font-mono text-amber-500">−{{ f|penalty }}</span>
             </div>
             <div class="text-xs text-slate-500 leading-relaxed">{{ f.description }}</div>
@@ -219,7 +373,8 @@
       <div class="flex items-center gap-2 px-5 py-3.5 border-b border-slate-100 bg-blue-50/50 rounded-t-2xl">
         <div class="w-2 h-2 rounded-full bg-blue-400"></div>
         <span class="text-sm font-bold text-blue-600">Upozornění</span>
-          <span class="text-xs font-mono text-blue-400 ml-auto">−{{ infos|total_penalty }}</span>
+          <span class="text-xs font-mono text-blue-400 ml-auto"
+                title="Suma syrových penalt podle severity. Skutečná penalizace skóre je limitována per kategorii — viz vibe_score.">−{{ infos|total_penalty }}</span>
       </div>
       <div class="divide-y divide-slate-100">
         {% for f in infos %}
@@ -230,6 +385,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-0.5">
               <span class="font-semibold text-sm text-slate-900">{{ f.title }}</span>
+              {% if f.id|slice:":3" == "lh-" %}<span class="text-[10px] uppercase tracking-wide bg-slate-100 text-slate-500 font-medium px-1.5 py-0.5 rounded">Lighthouse</span>{% endif %}
               <span class="text-xs font-mono text-blue-400">−{{ f|penalty }}</span>
             </div>
             <div class="text-xs text-slate-500 leading-relaxed">{{ f.description }}</div>
@@ -257,6 +413,9 @@
         {% endfor %}
       </div>
     </div>
+    {% endif %}
+
+    {% endwith %}
     {% endif %}
 
     <!-- Zamítnuté nálezy -->
@@ -311,7 +470,6 @@
     </div>
 
   </div>
-  {% endwith %}
   {% endwith %}
 
 </div>

@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Vibescan — bezpečnostní audit pro webové projekty{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}Open-source bezpečnostní skener pro weby. 12 kontrol, vibe score, návody na opravu. Zkontroluj headers, SSL, DNS, cookies a další.{% endblock %}">
-  <link rel="canonical" href="{% block canonical %}https://vibescan.cz{% endblock %}">
+  <link rel="canonical" href="{% block canonical %}https://vibescan.cz{{ request.path }}{% endblock %}">
   <meta property="og:title" content="{% block og_title %}Vibescan — bezpečnostní audit pro webové projekty{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Open-source bezpečnostní skener. 12 kontrol, vibe score 0–100, konkrétní návody co opravit.{% endblock %}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="{% block og_url %}https://vibescan.cz{% endblock %}">
+  <meta property="og:url" content="{% block og_url %}https://vibescan.cz{{ request.path }}{% endblock %}">
   <meta property="og:locale" content="cs_CZ">
   <meta property="og:site_name" content="Vibescan">
   <meta name="twitter:card" content="summary">
@@ -72,6 +72,28 @@
     <a href="{% url 'pages:roadmap' %}" class="block px-2 py-2 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg font-medium">Roadmapa</a>
   </div>
 </nav>
+
+<div x-data="{
+  show: false,
+  init() { this.show = localStorage.getItem('score_notice_2026_06_08_dismissed') !== '1'; },
+  dismiss() { localStorage.setItem('score_notice_2026_06_08_dismissed', '1'); this.show = false; }
+}" x-show="show" x-cloak class="bg-blue-50 border-b border-blue-200 px-6 py-2.5">
+  <div class="max-w-5xl mx-auto flex items-start gap-3 text-sm">
+    <svg class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"/>
+    </svg>
+    <div class="flex-1 text-blue-900">
+      <strong>Od 8. 6. 2026 počítáme Vibe Score nově</strong> — vážený průměr tří kategorií (bezpečnost 50 %, právní 30 %, SEO 20 %) plus mírnější penalty.
+      Skóre tak může být <strong>vyšší než dřív</strong>, <strong>seznam nálezů ale zůstává stejný</strong>.
+    </div>
+    <button @click="dismiss()" aria-label="Zavřít upozornění"
+      class="flex-shrink-0 text-blue-600 hover:text-blue-900 cursor-pointer transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+  </div>
+</div>
 
 <main id="main">{% block content %}{% endblock %}</main>
 

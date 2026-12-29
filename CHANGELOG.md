@@ -1,5 +1,46 @@
 # Changelog
 
+## v1.3.0 (2026-12-29)
+
+### Hluboký sken
+- Po rychlém skenu běží na pozadí Lighthouse v Chromiu: vybrané audity výkonu, přístupnosti, SEO a osvědčených postupů
+- Nálezy z Lighthouse nahrazují odpovídající nálezy rychlého skenu, takže se nic nepočítá dvakrát; lze je zamítnout stejně jako ostatní
+- Stav skenu se průběžně aktualizuje a nezdařený hluboký sken lze zopakovat
+- Výsledky jsou i v exportech PDF a TXT
+
+### Kontrola cookie lišty
+- Vibescan otevře web v prohlížeči a ověří, zda cookie lišta skutečně funguje: zkouší odmítnutí i přijetí
+- Nové nálezy: sledování před udělením souhlasu, nefunkční odmítnutí, lišta bez možnosti odmítnout, sledování bez cookie lišty
+- Pozitivní nálezy: souhlas funguje správně, lišta není potřeba
+
+### Skóre
+- Vibe score je nově vážený průměr tří kategorií: bezpečnost 50 %, právní 30 %, SEO a výkon 20 %
+- Penalizace: critical 12, warning 5, info 1 (dříve 20, 8 a 2)
+- Žádná kategorie neklesne pod 30 bodů; přístupnost a výkon mohou ubrat každá nejvýš 25
+- Přístupnost se podle odvětví webu počítá do právní kategorie nebo do SEO, zařazení lze změnit ručně
+- **Skóre není srovnatelné se skeny z předchozích verzí**
+
+### Skener
+- Upozornění, když odpověď serveru vypadá jako chybová stránka
+- Vypnuto zkoušení citlivých souborů na cílovém webu, dokud nebude ověření vlastnictví domény
+
+### Rozhraní a export
+- Výsledky a exporty rozdělené podle kategorií, s vysvětlením penalizací
+- Náhled exportu pro AI přímo na stránce s kopírováním do schránky
+
+### Průvodce
+- Rozdělen na stránky nástroje, prompty a témata, s checklistem podle typu projektu
+- Nová témata: IDOR, tajné údaje, NIS2 a dodavatelský řetězec, retence dat, AI nástroje a GDPR
+- Sitemap, robots.txt, kanonické URL a popisy stránek
+
+### Dokumentace
+- README nově v angličtině, česká verze v `README.cs.md`
+
+### Upgrade
+- Tři nové migrace databáze, služba `web` je provede při startu
+- Docker image nově obsahuje Chromium, Node.js 22 a Lighthouse, je proto větší a je potřeba ho znovu sestavit (`--build`)
+- Služba `celery` má limit paměti 2 GB
+
 ## v1.2.0 (2026-06-04)
 
 ### Scanner — rekalibrace skoringu

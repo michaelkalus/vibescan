@@ -14,7 +14,7 @@ SAMPLE_FINDINGS = [
         "description": "Bez CSP hlavičky je web náchylný na XSS útoky.",
         "severity": "critical",
         "category": "headers",
-        "penalty": 20,
+        "penalty": 12,
         "fix_url": "/guide/#csp",
         "detail": "Header nenalezen",
         "doc_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP",
@@ -36,7 +36,7 @@ SAMPLE_FINDINGS = [
         "description": "DNS neobsahuje DMARC záznam.",
         "severity": "warning",
         "category": "dns",
-        "penalty": 8,
+        "penalty": 5,
         "fix_url": "/guide/#dmarc",
         "detail": None,
         "doc_url": "https://developer.mozilla.org/en-US/docs/Glossary/DMARC",
@@ -47,7 +47,7 @@ SAMPLE_FINDINGS = [
         "description": "Bez Referrer-Policy hlavičky.",
         "severity": "info",
         "category": "headers",
-        "penalty": 2,
+        "penalty": 1,
         "fix_url": "/guide/#referrer",
         "detail": None,
         "doc_url": None,
@@ -61,7 +61,7 @@ def _create_done_scan(**kwargs):
     defaults = dict(
         url="https://example.com",
         status=ScanStatus.DONE,
-        vibe_score=70,
+        vibe_score=91,
         findings=copy.deepcopy(SAMPLE_FINDINGS),
         completed_at=timezone.now(),
     )
@@ -73,16 +73,17 @@ class RecalculateScoreTest(TestCase):
 
     def test_score_without_dismissed(self):
         score = recalculate_from_findings_dicts(SAMPLE_FINDINGS)
-        # 100 - 20 (critical) - 8 (warning) - 2 (info) = 70
-        self.assertEqual(score, 70)
+        # 100 - 12 (critical/headers) - 5 (warning/dns) - 1 (info/headers) = 82
+        # headers má 2 findings: 12+1=13, pod capem 15. dns má 5, pod capem 10.
+        self.assertEqual(score, 82)
 
     def test_score_excludes_dismissed_findings(self):
         findings = copy.deepcopy(SAMPLE_FINDINGS)
-        findings[0]["dismissed"] = True  # critical, -20
+        findings[0]["dismissed"] = True  # critical, -12
         findings[0]["dismiss_reason"] = "false_positive"
         score = recalculate_from_findings_dicts(findings)
-        # 100 - 8 (warning) - 2 (info) = 90
-        self.assertEqual(score, 90)
+        # 100 - 5 (warning/dns) - 1 (info/headers) = 94
+        self.assertEqual(score, 94)
 
     def test_score_floors_at_zero(self):
         many_critical = [
@@ -155,14 +156,15 @@ class DismissFindingTest(TestCase):
 
     def test_dismiss_recalculates_vibe_score(self):
         scan = _create_done_scan()
-        self.assertEqual(scan.vibe_score, 70)
+        self.assertEqual(scan.vibe_score, 91)
         self.client.post(
             reverse("scanner:dismiss_finding", args=[scan.id, "missing-csp"]),
             {"reason": "not_applicable"},
         )
         scan.refresh_from_db()
-        # 100 - 8 (warning) - 2 (info) = 90 (critical dismissed)
-        self.assertEqual(scan.vibe_score, 90)
+        # critical dismissed: security = 100 - 5 - 1 = 94, legal = seo = 100
+        # overall = 0.5 * 94 + 0.3 * 100 + 0.2 * 100 = 97
+        self.assertEqual(scan.vibe_score, 97)
 
     def test_dismiss_returns_htmx_partial(self):
         scan = _create_done_scan()
@@ -251,8 +253,9 @@ class RestoreFindingTest(TestCase):
             reverse("scanner:restore_finding", args=[scan.id, "missing-csp"]),
         )
         scan.refresh_from_db()
-        # Back to original: 100 - 20 - 8 - 2 = 70
-        self.assertEqual(scan.vibe_score, 70)
+        # back to original: security = 100 - 12 - 5 - 1 = 82, legal = seo = 100
+        # overall = 0.5 * 82 + 0.3 * 100 + 0.2 * 100 = 91
+        self.assertEqual(scan.vibe_score, 91)
 
     def test_restore_returns_htmx_partial(self):
         scan = _create_done_scan()
@@ -277,3 +280,106 @@ class RestoreFindingTest(TestCase):
             reverse("scanner:restore_finding", args=[scan.id, "missing-csp"]),
         )
         self.assertEqual(response.status_code, 404)
+
+
+import pytest
+
+
+@pytest.mark.django_db
+def test_dismiss_lighthouse_finding(client):
+    """Dismissing a Lighthouse finding marks it dismissed in deep_scan_findings."""
+    scan = ScanResult.objects.create(
+        url="https://example.com",
+        status=ScanStatus.DONE,
+        vibe_score=80,
+        findings=[],
+        deep_scan_status="done",
+        deep_scan_findings=[
+            {
+                "id": "lh-lcp",
+                "title": "LCP",
+                "category": "performance",
+                "severity": "warning",
+                "description": "x",
+            },
+        ],
+        completed_at=timezone.now(),
+    )
+    response = client.post(
+        reverse(
+            "scanner:dismiss_finding",
+            kwargs={"pk": scan.id, "finding_id": "lh-lcp"},
+        ),
+        {"reason": "not_applicable"},
+    )
+    assert response.status_code == 200
+    scan.refresh_from_db()
+    deep = scan.deep_scan_findings[0]
+    assert deep["dismissed"] is True
+    assert deep["dismiss_reason"] == "not_applicable"
+    # Fast findings should remain untouched
+    assert scan.findings == []
+
+
+@pytest.mark.django_db
+def test_restore_lighthouse_finding(client):
+    """Restoring a Lighthouse finding removes dismissed markers."""
+    scan = ScanResult.objects.create(
+        url="https://example.com",
+        status=ScanStatus.DONE,
+        vibe_score=80,
+        findings=[],
+        deep_scan_status="done",
+        deep_scan_findings=[
+            {
+                "id": "lh-lcp",
+                "title": "LCP",
+                "category": "performance",
+                "severity": "warning",
+                "description": "x",
+                "dismissed": True,
+                "dismiss_reason": "other",
+            },
+        ],
+        completed_at=timezone.now(),
+    )
+    response = client.post(
+        reverse(
+            "scanner:restore_finding",
+            kwargs={"pk": scan.id, "finding_id": "lh-lcp"},
+        ),
+    )
+    assert response.status_code == 200
+    scan.refresh_from_db()
+    deep = scan.deep_scan_findings[0]
+    assert deep.get("dismissed") is not True
+    assert "dismiss_reason" not in deep
+
+
+@pytest.mark.django_db
+def test_combined_active_findings_merges_with_dedup():
+    """combined_active_findings merges fast+deep findings, dedups superseded, excludes dismissed."""
+    from django.template import Template, Context
+    scan = ScanResult.objects.create(
+        url="https://example.com",
+        status=ScanStatus.DONE,
+        findings=[
+            {"id": "missing-title", "title": "Fast", "category": "seo", "severity": "warning", "description": "x"},
+            {"id": "kept", "title": "Kept", "category": "headers", "severity": "info", "description": "x"},
+            {"id": "dismissed-one", "title": "D", "category": "headers", "severity": "warning", "description": "x", "dismissed": True},
+        ],
+        deep_scan_status="done",
+        deep_scan_findings=[
+            {"id": "lh-document-title", "title": "LH title", "category": "seo", "severity": "critical", "description": "x"},
+            {"id": "lh-lcp-dismissed", "title": "LH LCP", "category": "performance", "severity": "warning", "description": "x", "dismissed": True},
+        ],
+        completed_at=timezone.now(),
+    )
+    rendered = Template(
+        "{% load scan_tags %}{% combined_active_findings scan as a %}{% for f in a %}{{ f.id }}|{% endfor %}"
+    ).render(Context({"scan": scan}))
+    # missing-title superseded by lh-document-title → excluded
+    # dismissed-one (fast dismissed) → excluded
+    # lh-lcp-dismissed (deep dismissed) → excluded
+    # Remaining: kept, lh-document-title
+    assert rendered == "kept|lh-document-title|"

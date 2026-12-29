@@ -36,6 +36,7 @@ services:
     <<: *default-logging
     command: >
       sh -c "python manage.py migrate &&
+      python manage.py collectstatic --noinput &&
       python manage.py createsuperuser --noinput 2>/dev/null || true &&
       gunicorn vibescan.wsgi:application
       --bind 0.0.0.0:8000
@@ -68,6 +69,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    mem_limit: 2g
     restart: unless-stopped
 
   caddy:
