@@ -506,3 +506,13 @@ class TestSitemapAndRoadmapUpdates:
     def test_roadmap_mentions_topics_personalization(self):
         body = Client().get("/roadmap/").content.decode()
         assert "Personalizace stránky Témata" in body or "personalizac" in body.lower()
+
+
+class TestBaseLayout:
+    def test_score_change_notice_is_gone(self, client):
+        assert "score_notice" not in client.get("/roadmap/").content.decode()
+
+    def test_github_links_point_to_current_repository(self, client):
+        content = client.get("/roadmap/").content.decode()
+        assert "github.com/kalus-msic" not in content
+        assert content.count("https://github.com/michaelkalus/vibescan") == 2
