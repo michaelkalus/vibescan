@@ -57,16 +57,10 @@
   {% endif %}
   {% if vuln_count > 0 %}
   <div class="flex items-center gap-3 mt-3" x-data="{ copied: false }">
+    {# External data (OSV.dev, user input) must stay page text - never put it into an Alpine expression. #}
+    <pre x-ref="report" hidden>{% include "dependencies/partials/ai_report.md" %}</pre>
     <button @click="
-      let lines = ['# Kontrola závislostí — Vibescan.cz', ''];
-      lines.push('Nalezeno **{{ vuln_count }} zranitelností** v **{{ affected_count }} balíčcích** z celkem {{ total_deps }} zkontrolovaných.');
-      lines.push('');
-      lines.push('| Balíček | Verze | CVE | Závažnost | Popis | Opravená verze |');
-      lines.push('|---------|-------|-----|-----------|-------|----------------|');
-      {% for v in vulnerabilities %}lines.push('| {{ v.package_name }} | {{ v.package_version }} | [{{ v.id }}]({{ v.osv_url }}) | {{ v.severity_label }} | {{ v.summary|truncatechars:80 }} | {{ v.fixed_version|default:"—" }} |');
-      {% endfor %}lines.push('');
-      lines.push('Oprav zranitelné balíčky aktualizací na opravenou verzi. Pokud opravená verze neexistuje, zvažte alternativní balíček.');
-      navigator.clipboard.writeText(lines.join('\n'));
+      navigator.clipboard.writeText($refs.report.textContent.trim());
       copied = true;
       setTimeout(() => copied = false, 2000);
     " class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg transition-colors cursor-pointer"
