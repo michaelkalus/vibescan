@@ -61,7 +61,7 @@ def _create_done_scan(**kwargs):
     defaults = dict(
         url="https://example.com",
         status=ScanStatus.DONE,
-        vibe_score=82,
+        vibe_score=91,
         findings=copy.deepcopy(SAMPLE_FINDINGS),
         completed_at=timezone.now(),
     )
@@ -156,14 +156,15 @@ class DismissFindingTest(TestCase):
 
     def test_dismiss_recalculates_vibe_score(self):
         scan = _create_done_scan()
-        self.assertEqual(scan.vibe_score, 82)
+        self.assertEqual(scan.vibe_score, 91)
         self.client.post(
             reverse("scanner:dismiss_finding", args=[scan.id, "missing-csp"]),
             {"reason": "not_applicable"},
         )
         scan.refresh_from_db()
-        # 100 - 5 (warning/dns) - 1 (info/headers) = 94 (critical dismissed)
-        self.assertEqual(scan.vibe_score, 94)
+        # critical dismissed: security = 100 - 5 - 1 = 94, legal = seo = 100
+        # overall = 0.5 * 94 + 0.3 * 100 + 0.2 * 100 = 97
+        self.assertEqual(scan.vibe_score, 97)
 
     def test_dismiss_returns_htmx_partial(self):
         scan = _create_done_scan()
@@ -252,8 +253,9 @@ class RestoreFindingTest(TestCase):
             reverse("scanner:restore_finding", args=[scan.id, "missing-csp"]),
         )
         scan.refresh_from_db()
-        # Back to original: 100 - 12 (critical/headers) - 5 (warning/dns) - 1 (info/headers) = 82
-        self.assertEqual(scan.vibe_score, 82)
+        # back to original: security = 100 - 12 - 5 - 1 = 82, legal = seo = 100
+        # overall = 0.5 * 82 + 0.3 * 100 + 0.2 * 100 = 91
+        self.assertEqual(scan.vibe_score, 91)
 
     def test_restore_returns_htmx_partial(self):
         scan = _create_done_scan()
