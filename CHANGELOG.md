@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.3.1 (nevydáno)
+## v1.3.1 (2026-12-29)
 
 ### Bezpečnost
 - Kontrola závislostí: text z OSV.dev nebo ze vloženého souboru se už nedostane do JavaScriptu tlačítka „Kopírovat pro AI“. Upravený popis mohl po kliknutí spustit cizí kód; apostrof v popisu tlačítko rozbil
