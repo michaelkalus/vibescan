@@ -9,7 +9,7 @@
 #   docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
 # Your host Caddy should reverse-proxy the public domain to vibescan_web:8000
-# over the shared "web" Docker network. See README.md "Produkcni nasazeni"
+# over the shared "web" Docker network. See README.md "Production deployment"
 # for a Caddyfile snippet.
 
 services:
