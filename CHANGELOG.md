@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.2 (2026-12-30)
+
+### Opravy
+- Celery worker se při novém sestavení obrazu nespustil a skeny zůstaly čekat: knihovna `kombu` neměla pevnou verzi a nejnovější 5.7 nefunguje s použitou `redis` 5.2
+
 ## v1.3.1 (2026-12-29)
 
 ### Bezpečnost
